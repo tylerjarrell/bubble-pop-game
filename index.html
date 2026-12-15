@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bubble Pop</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      color: #fbf8ff;
+      background: #141025;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button { font: inherit; }
+    [hidden] { display: none !important; }
+
+    .game {
+      width: min(100%, 84rem);
+      height: 100vh;
+      height: 100svh;
+      margin-inline: auto;
+      padding: clamp(0.75rem, 3vw, 2.5rem);
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: clamp(0.7rem, 2vw, 1.4rem);
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: clamp(0.35rem, 2vw, 1.25rem);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: clamp(0.85rem, 2vw, 1.2rem);
+      font-weight: 850;
+      letter-spacing: -0.035em;
+    }
+
+    .brand-mark {
+      width: clamp(1.35rem, 3vw, 2rem);
+      aspect-ratio: 1;
+      flex: none;
+      border: 2px solid #dafa86;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fbffd7 0 8%, transparent 12%), #496530;
+      box-shadow: inset -3px -4px 7px #253c40;
+    }
+
+    .readout {
+      display: grid;
+      justify-items: center;
+      min-width: clamp(4rem, 11vw, 7rem);
+      padding: 0.45rem 0.75rem 0.5rem;
+      border: 1px solid #483858;
+      border-radius: 0.85rem;
+      background: #241a37;
+      line-height: 1.15;
+    }
+
+    .readout--score { justify-self: end; }
+
+    .readout-label {
+      color: #d0bddf;
+      font-size: 0.64rem;
+      font-weight: 750;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+
+    .readout-value {
+      margin-top: 0.18rem;
+      font-size: clamp(1.15rem, 3vw, 1.8rem);
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.05em;
+    }
+
+    #score { color: #e0fa93; }
+
+    .playfield {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      place-items: center;
+      min-height: 0;
+      overflow: hidden;
+      border: 1px solid #674878;
+      border-radius: clamp(1.05rem, 3.4vw, 2.4rem);
+      background:
+        radial-gradient(circle, #cfa9fb35 1px, transparent 1.4px) 0 0 / 22px 22px,
+        radial-gradient(ellipse at 50% 38%, #4f2f6d, #251936 77%);
+      box-shadow: inset 0 0 50px #150b285e, 0 12px 36px #0b07168c;
+    }
+
+    .playfield:has(.welcome:not([hidden]))::before,
+    .playfield:has(.welcome:not([hidden]))::after {
+      position: absolute;
+      width: clamp(5rem, 16vw, 14rem);
+      aspect-ratio: 1;
+      border: 1px solid #eca5ff64;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 26% 23%, #e4c4ff80 0 4%, transparent 11%),
+        radial-gradient(circle at 46% 38%, #c379ff30 45%, #d381ff65 94%);
+      box-shadow: inset 0 0 2rem #dc98ff26;
+      pointer-events: none;
+      content: "";
+    }
+
+    .playfield:has(.welcome:not([hidden]))::before { top: 8%; left: 8%; }
+
+    .playfield:has(.welcome:not([hidden]))::after {
+      right: 6%;
+      bottom: 8%;
+      transform: scale(0.8);
+      border-color: #a9e6ec61;
+      background:
+        radial-gradient(circle at 26% 23%, #c1fbff8c 0 4%, transparent 11%),
+        radial-gradient(circle at 46% 38%, #72d9ec1f 45%, #72d9ec65 94%);
+      box-shadow: inset 0 0 2rem #7af5ff33;
+    }
+
+    .welcome {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      justify-items: center;
+      max-width: 30rem;
+      padding: clamp(0.85rem, 4vw, 2.25rem);
+      text-align: center;
+    }
+
+    .welcome h1, .results h2 {
+      margin: 0;
+      font-size: clamp(2.3rem, 7.5vw, 5.4rem);
+      font-weight: 900;
+      line-height: 0.98;
+      letter-spacing: -0.052em;
+      text-wrap: balance;
+    }
+
+    .welcome p {
+      max-width: 24rem;
+      margin: 1rem 0 1.5rem;
+      color: #ead8f5;
+      font-size: clamp(0.95rem, 2vw, 1.12rem);
+      line-height: 1.45;
+      text-wrap: balance;
+    }
+
+    .action {
+      min-width: 8.5rem;
+      min-height: 2.85rem;
+      padding: 0.65rem 1.7rem;
+      color: #1e1827;
+      background: #dcf88e;
+      border: 1px solid #e9ffa7;
+      border-radius: 0.85rem;
+      box-shadow: 0 4px 0 #779442;
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .action, .bubble { touch-action: manipulation; }
+    .action:hover { background: #ebffb4; }
+    .action:active { transform: translateY(2px); box-shadow: 0 2px 0 #779442; }
+    button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+
+    #targets { position: absolute; inset: 0; }
+
+    .bubble {
+      --bubble-light: hsl(var(--hue) 100% 92%);
+      --bubble-rim: hsl(var(--hue) 91% 80%);
+      --bubble-inner: hsl(var(--hue) 82% 61% / 0.48);
+      position: absolute;
+      padding: 0;
+      border: 2px solid var(--bubble-rim);
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse at 33% 24%, #fff 0 4%, var(--bubble-light) 5%, transparent 16%),
+        radial-gradient(circle at 37% 33%, var(--bubble-inner) 32%, #24123591 65%, var(--bubble-rim) 100%);
+      box-shadow: inset 0 0 12px var(--bubble-inner), 0 0 9px var(--bubble-inner);
+      transform: translate(-50%, -50%) scale(var(--scale, 0.5));
+      cursor: pointer;
+    }
+
+    .bubble.popping {
+      pointer-events: none;
+      animation: pop 210ms ease-out both;
+    }
+
+    @keyframes pop {
+      to {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(calc(var(--scale) + 0.22));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      @keyframes pop {
+        to { opacity: 0; }
+      }
+    }
+
+    .results {
+      width: min(calc(100% - 2rem), 25rem);
+      max-height: calc(100% - 2rem);
+      margin: auto;
+      padding: clamp(1.15rem, 5vw, 2.25rem);
+      border: 1px solid #82589b;
+      border-radius: 1.6rem;
+      color: #fbf8ff;
+      background: radial-gradient(ellipse at top, #48315d, #261936 76%);
+      box-shadow: 0 20px 70px #100918b3;
+      text-align: center;
+    }
+
+    .results::backdrop { background: #130c21b8; }
+    .results h2 { font-size: clamp(2rem, 7vw, 3.1rem); }
+
+    .result-score {
+      display: grid;
+      justify-items: center;
+      margin: 1rem 0 1.5rem;
+    }
+
+    #final-score {
+      color: #dcf88e;
+      font-size: clamp(2.8rem, 10vw, 4.2rem);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+      letter-spacing: -0.07em;
+    }
+
+    @media (max-height: 500px) {
+      .game { padding-block: 0.55rem; gap: 0.5rem; }
+      .welcome h1 { font-size: clamp(2rem, 7vw, 3.4rem); }
+      .welcome p { margin-block: 0.6rem 0.9rem; }
+      .results { padding-block: 0.9rem; }
+      .result-score { margin-block: 0.65rem 0.9rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header class="hud">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Bubble Pop</div>
+      <div class="readout">
+        <span class="readout-label" id="time-label">Time</span>
+        <span class="readout-value" id="countdown" role="timer" aria-labelledby="time-label">1:00</span>
+      </div>
+      <div class="readout readout--score">
+        <span class="readout-label">Score</span>
+        <span class="readout-value" id="score">0</span>
+      </div>
+    </header>
+    <section class="playfield" id="playfield" aria-label="Playfield">
+      <div class="welcome" id="welcome">
+        <h1>Ready to pop?</h1>
+        <p>Pop as many bubbles as you can in 60 seconds.</p>
+        <button class="action" id="start" type="button">Start</button>
+      </div>
+      <div id="targets"></div>
+    </section>
+  </main>
+
+  <dialog class="results" id="results" aria-labelledby="results-title">
+    <h2 id="results-title">Time’s up!</h2>
+    <div class="result-score">
+      <span class="readout-label">Final score</span>
+      <span id="final-score">0</span>
+    </div>
+    <button class="action" id="restart" type="button" autofocus>Restart</button>
+  </dialog>
+
+  <script>
+    "use strict";
+
+    const roundDuration = 60_000;
+    const spawnInterval = 580;
+    const bubbleLifetime = 4_200;
+    const popDuration = 210;
+    const bubbleHues = [83, 164, 194, 276, 323, 37];
+
+    const welcome = document.querySelector("#welcome");
+    const start = document.querySelector("#start");
+    const targets = document.querySelector("#targets");
+    const countdown = document.querySelector("#countdown");
+    const score = document.querySelector("#score");
+    const results = document.querySelector("#results");
+    const finalScore = document.querySelector("#final-score");
+    const restart = document.querySelector("#restart");
+
+    let phase = "ready";
+    let round;
+    let frameId = null;
+    let playfieldWidth = 0;
+    let playfieldHeight = 0;
+
+    function startRound() {
+      if (phase === "active") return;
+      const startedAt = Date.now();
+      round = {
+        deadline: startedAt + roundDuration,
+        nextSpawnAt: startedAt,
+        score: 0,
+        bubbles: new Map()
+      };
+      phase = "active";
+      welcome.hidden = true;
+      targets.replaceChildren();
+      score.textContent = "0";
+      countdown.textContent = "1:00";
+      measurePlayfield();
+      queueFrame();
+    }
+
+    function finishRound() {
+      phase = "finished";
+      stopFrame();
+      round.bubbles.clear();
+      targets.replaceChildren();
+      countdown.textContent = "0:00";
+      finalScore.textContent = round.score;
+      results.showModal();
+    }
+
+    function stopFrame() {
+      if (frameId !== null) {
+        cancelAnimationFrame(frameId);
+        frameId = null;
+      }
+    }
+
+    function roundIsActive(now) {
+      if (phase !== "active") return false;
+      if (now < round.deadline) return true;
+      finishRound();
+      return false;
+    }
+
+    function queueFrame() {
+      if (frameId === null) frameId = requestAnimationFrame(updateFrame);
+    }
+
+    function updateFrame() {
+      frameId = null;
+      const now = Date.now();
+      if (!roundIsActive(now)) return;
+      const seconds = Math.min(60, Math.ceil((round.deadline - now) / 1000));
+      const remaining = seconds === 60 ? "1:00" : `0:${String(seconds).padStart(2, "0")}`;
+      if (countdown.textContent !== remaining) countdown.textContent = remaining;
+      updateBubbles(now);
+      if (now >= round.nextSpawnAt) {
+        round.nextSpawnAt = now + spawnInterval;
+        spawnBubble(now);
+      }
+      queueFrame();
+    }
+
+    function measurePlayfield() {
+      playfieldWidth = targets.clientWidth;
+      playfieldHeight = targets.clientHeight;
+    }
+
+    function bubbleBounds(bubble) {
+      const shorterSide = Math.min(playfieldWidth, playfieldHeight);
+      const diameter = Math.min(bubble.maximumDiameter, shorterSide * 0.3);
+      const inset = Math.min(shorterSide / 2, diameter * 0.62 + 16);
+      return {
+        diameter,
+        x: inset + bubble.x * (playfieldWidth - 2 * inset),
+        y: inset + bubble.y * (playfieldHeight - 2 * inset)
+      };
+    }
+
+    function placeBubble(bubble, bounds) {
+      const { style } = bubble.button;
+      style.width = style.height = `${bounds.diameter}px`;
+      style.left = `${bounds.x}px`;
+      style.top = `${bounds.y}px`;
+    }
+
+    function renderGrowth(bubble, now) {
+      const age = Math.max(0, (now - bubble.bornAt) / bubbleLifetime);
+      bubble.button.style.setProperty("--scale", 0.54 + 0.46 * age);
+    }
+
+    function spawnBubble(now) {
+      const bubble = {
+        button: document.createElement("button"),
+        x: 0,
+        y: 0,
+        maximumDiameter: 84 + Math.random() * 30,
+        bornAt: now,
+        expiresAt: now + bubbleLifetime,
+        popAt: null
+      };
+      const occupied = Array.from(round.bubbles.values(), bubbleBounds);
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        bubble.x = Math.random();
+        bubble.y = Math.random();
+        const bounds = bubbleBounds(bubble);
+        const hasSpace = occupied.every(other =>
+          Math.hypot(bounds.x - other.x, bounds.y - other.y) >
+          (bounds.diameter + other.diameter) / 2 + 8);
+        if (!hasSpace) continue;
+
+        const { button } = bubble;
+        button.type = "button";
+        button.className = "bubble";
+        button.setAttribute("aria-label", "Pop bubble");
+        const hue = bubbleHues[Math.floor(Math.random() * bubbleHues.length)];
+        button.style.setProperty("--hue", hue);
+        placeBubble(bubble, bounds);
+        renderGrowth(bubble, now);
+        round.bubbles.set(button, bubble);
+        targets.append(button);
+        return;
+      }
+    }
+
+    function updateBubbles(now) {
+      for (const [button, bubble] of round.bubbles) {
+        const popping = bubble.popAt !== null;
+        const removeAt = popping ? bubble.popAt + popDuration : bubble.expiresAt;
+        if (now >= removeAt) {
+          button.remove();
+          round.bubbles.delete(button);
+        } else if (!popping) {
+          renderGrowth(bubble, now);
+        }
+      }
+    }
+
+    function popBubble(event) {
+      const now = Date.now();
+      if (!roundIsActive(now)) return;
+      const bubble = round.bubbles.get(event.target);
+      if (!bubble || bubble.popAt !== null || now >= bubble.expiresAt) return;
+
+      bubble.popAt = now;
+      bubble.button.disabled = true;
+      renderGrowth(bubble, now);
+      bubble.button.classList.add("popping");
+      round.score += 1;
+      score.textContent = round.score;
+    }
+
+    start.addEventListener("click", startRound);
+    targets.addEventListener("click", popBubble);
+    results.addEventListener("cancel", event => event.preventDefault());
+
+    document.addEventListener("visibilitychange", () => {
+      if (phase !== "active") return;
+      if (document.hidden) {
+        stopFrame();
+        return;
+      }
+      const now = Date.now();
+      if (!roundIsActive(now)) return;
+      updateBubbles(now);
+      round.nextSpawnAt = Math.max(now, round.nextSpawnAt);
+      queueFrame();
+    });
+
+    restart.addEventListener("click", () => {
+      if (phase !== "finished") return;
+      results.close();
+      startRound();
+    });
+
+    const playfieldResize = new ResizeObserver(() => {
+      measurePlayfield();
+      if (phase !== "active") return;
+      for (const bubble of round.bubbles.values()) {
+        placeBubble(bubble, bubbleBounds(bubble));
+      }
+    });
+    playfieldResize.observe(targets);
+  </script>
+</body>
+</html>
